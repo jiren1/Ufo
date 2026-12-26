@@ -1,0 +1,31 @@
+name: Render UFO Shorts
+on:
+  workflow_dispatch:
+    inputs:
+      segments:
+        description: 'Reviewed JSON segments: [{"start":10,"end":40}]'
+        required: true
+        type: string
+permissions:
+  contents: read
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update && sudo apt-get install -y ffmpeg
+      - name: Fetch authorized source and render
+        env:
+          SOURCE_URL: ${{ secrets.SOURCE_URL }}
+          SEGMENTS: ${{ inputs.segments }}
+        run: |
+          test -n "$SOURCE_URL"
+          curl --fail --location --silent --show-error "$SOURCE_URL" -o source.mp4
+          printf '%s' "$SEGMENTS" > segments.json
+          python3 clip.py source.mp4 segments.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ufo-shorts
+          path: output/
+          retention-days: 1
